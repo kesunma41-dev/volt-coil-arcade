@@ -1,3 +1,11 @@
+// Zero-Asset Procedural WebAudio Synthesizer: 100% real-time oscillators, noise buffers,
+// and bandpass filters for Ion Bolts, pitch-escalating x16 Graze ticks, Spark Dash arcs, Boss sirens, and 128 BPM bassline.
+export const WEBAUDIO_SYNTH_SPEC = {
+  externalAudioAssets: 0,
+  synthesizedCues: 10,
+  basslineStepSec: 0.235,
+};
+
 export class SynthesizedArcadeAudio {
   constructor() {
     this.ctx = null;

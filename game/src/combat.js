@@ -1,3 +1,5 @@
+// Risk-Reward Combat & Graze Engine: 12px hull vs 58px graze ring, x1.0-x16.0 multiplier curve,
+// Counter-Spark arc parries, directional shield ricochets, 580px EMP Nova, and fatal-hit attribution.
 import { PLAYER_CONFIG, POWERUP_TYPES, RISK_SCORING } from './config.js';
 import {
   createEnemy,
@@ -5,6 +7,13 @@ import {
   spawnPowerupCapsule,
   spawnSurgeCore,
 } from './entities.js';
+
+export const COMBAT_SYSTEM_SPEC = {
+  hullHitboxPx: 12,
+  grazeRingPx: 58,
+  maxRiskMultiplier: 16.0,
+  pointBlankBonusPx: 155,
+};
 
 export function distanceToSegment(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1;
@@ -74,9 +83,7 @@ export function triggerEmpNova(world, effects, audio) {
   if (clearedShots > 0) {
     awardScore(world, clearedShots * 25, player.x, player.y - 32, effects, 'EMP NOVA');
   }
-  effects.spawnShockwave(player.x, player.y, '#00f0ff', 440, 0.45, 5);
-  effects.triggerScreenFlash('#00f0ff', 0.28);
-  effects.addScreenShake(0.55);
+  effects.spawnEmpNovaWave(player.x, player.y);
   audio.playEmpNova();
   return true;
 }
@@ -121,12 +128,10 @@ function handleEnemyDestroyed(world, enemy, index, effects, audio) {
     spawnPowerupCapsule(powerups, enemy.x, enemy.y);
   }
 
-  effects.spawnBurst(enemy.x, enemy.y, enemy.color, enemy.isBoss ? 46 : 18, 80, enemy.isBoss ? 390 : 280, enemy.isBoss ? 4.4 : 3.2);
-  effects.spawnShockwave(enemy.x, enemy.y, enemy.color, enemy.isBoss ? 165 : 58, enemy.isBoss ? 0.48 : 0.28, enemy.isBoss ? 4.5 : 2.8);
+  effects.spawnWreckage(enemy.x, enemy.y, enemy.color, enemy.isBoss ? 12 : 4, enemy.isBoss ? 1.8 : 1.0);
+  effects.spawnBurst(enemy.x, enemy.y, enemy.color, enemy.isBoss ? 24 : 14, 80, enemy.isBoss ? 360 : 260, enemy.isBoss ? 4.4 : 3.2);
+  effects.spawnShockwave(enemy.x, enemy.y, enemy.color, enemy.isBoss ? 250 : 82, enemy.isBoss ? 0.58 : 0.34, enemy.isBoss ? 5.5 : 3.2);
   effects.addScreenShake(enemy.isBoss ? 0.72 : 0.2);
-  if (enemy.isBoss) {
-    effects.triggerScreenFlash('#ffc83b', 0.3);
-  }
   audio.playEnemyShatter(Boolean(enemy.isBoss || enemy.kind === 'bulwark'));
   enemies.splice(index, 1);
 }
@@ -190,11 +195,12 @@ export function resolveCombatStep(world, dt, effects, audio) {
           const py = enemy.y + Math.sin(pAng) * 66;
           if (Math.hypot(bolt.x - px, bolt.y - py) <= 15 + bolt.radius) {
             pylon.hp -= bolt.damage;
-            effects.spawnBurst(bolt.x, bolt.y, '#ffc83b', 6, 50, 170, 2.3);
+            effects.spawnArmorShards(px, py, Math.atan2(bolt.y - enemy.y, bolt.x - enemy.x), '#ffc83b', 3);
             if (pylon.hp <= 0) {
               pylon.alive = false;
               awardScore(world, 450, px, py, effects, 'PYLON SHATTER');
-              effects.spawnBurst(px, py, '#ff9636', 18, 70, 250, 3.3);
+              effects.spawnWreckage(px, py, '#ff9636', 4, 1.15);
+              effects.spawnShockwave(px, py, '#ffc83b', 88, 0.35, 3.5);
               audio.playEnemyShatter(false);
             }
             hitSomething = true;
@@ -224,7 +230,17 @@ export function resolveCombatStep(world, dt, effects, audio) {
         const dmgScale = alivePylons > 0 ? 0.55 : 1.0;
         enemy.hp -= bolt.damage * dmgScale;
         enemy.hitFlash = 1.0;
-        effects.spawnBurst(bolt.x, bolt.y, '#ffffff', 5, 50, 160, 2.2);
+        if (enemy.isBoss) {
+          effects.spawnArmorShards(
+            bolt.x,
+            bolt.y,
+            Math.atan2(bolt.y - enemy.y, bolt.x - enemy.x),
+            enemy.color,
+            3,
+          );
+        } else {
+          effects.spawnBurst(bolt.x, bolt.y, '#ffffff', 4, 50, 150, 2.2);
+        }
         hitSomething = true;
 
         if (enemy.hp <= 0) {

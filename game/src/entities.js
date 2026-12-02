@@ -1,4 +1,13 @@
+// Entity Roster & Boss Behavior Module: V-01 Interceptor, 215px Spark Dash leaving 1.35s Arc Coils,
+// 6 distinct hostile classes (Spindle, Mite, Lancer, Weaver, Bulwark, Conduit), and 3-pylon Boss Wardens.
 import { ARENA_BOUNDS, PLAYER_CONFIG, POWERUP_TYPES } from './config.js';
+
+export const ENTITIES_ROSTER_SPEC = {
+  hostileClasses: 6,
+  bossVariants: ['HEX-WARDEN KRONOS', 'SOLAR SOVEREIGN', 'OMEGA CONDUIT'],
+  sparkDashDistancePx: 215,
+  arcCoilDurationSec: 1.35,
+};
 
 let nextEntityId = 1;
 
@@ -135,9 +144,9 @@ export function performSparkDash(player, moveVec, pointer, arcCoils, effects, au
     tickTimer: 0,
   });
 
-  effects.spawnBurst(startX, startY, '#00f0ff', 14, 60, 220, 3.0);
-  effects.spawnBurst(clamped.x, clamped.y, '#ffc83b', 16, 80, 260, 3.2);
-  effects.spawnLightningBolt(startX, startY, clamped.x, clamped.y, '#70f8ff', 0.24);
+  effects.spawnBurst(startX, startY, '#00f0ff', 12, 60, 210, 3.0);
+  effects.spawnBurst(clamped.x, clamped.y, '#ffc83b', 14, 80, 240, 3.2);
+  effects.spawnDashResidualArc(startX, startY, clamped.x, clamped.y);
   effects.addScreenShake(0.22);
   audio.playSparkDash();
 }
@@ -214,7 +223,7 @@ export function createEnemy(kind, x, y, waveNum = 1, extra = {}) {
       radius: 11,
       speed: 208 + waveNum * 5,
       points: 95,
-      color: '#ff5277',
+      color: '#ffc83b',
     };
   }
 
@@ -227,7 +236,7 @@ export function createEnemy(kind, x, y, waveNum = 1, extra = {}) {
       radius: 24,
       speed: 72 + waveNum * 2,
       points: 460,
-      color: '#ff4438',
+      color: '#2dff88',
       shieldedFront: true,
       fireTimer: 1.4,
     };
@@ -243,7 +252,7 @@ export function createEnemy(kind, x, y, waveNum = 1, extra = {}) {
       radius: 25,
       speed: 58 + waveNum * 2,
       points: 540,
-      color: '#ff3877',
+      color: '#ff3ea5',
       fireTimer: 1.05,
     };
   }
@@ -286,6 +295,8 @@ export function spawnEnemyProjectile(list, props) {
     id: nextEntityId++,
     x: props.x,
     y: props.y,
+    prevX: props.x,
+    prevY: props.y,
     vx: props.vx,
     vy: props.vy,
     radius: props.radius ?? 6.5,

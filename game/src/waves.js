@@ -1,5 +1,13 @@
+// Escalating Wave Director & Boss Schedule: 6 distinct enemy classes in readable perimeter formations,
+// multi-phase 3-pylon Boss Titan encounters every 3rd wave (Waves 3, 6, 9+), and +400*wave clear bonuses.
 import { ARENA_BOUNDS } from './config.js';
 import { createEnemy } from './entities.js';
+
+export const WAVE_DIRECTOR_SPEC = {
+  hostileArchetypes: 6,
+  bossEveryNWaves: 3,
+  waveClearBonusPerWave: 400,
+};
 
 const WAVE_TITLES = [
   'PERIMETER SPARK',

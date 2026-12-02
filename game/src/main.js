@@ -1,3 +1,5 @@
+// VOLT COIL Arcade Runtime Loop & State Machine: 60Hz simulation, zero-latency R-key restart,
+// P-key unobstructed pause + Period single-frame step, title attract showcase, and 340ms fatal-hit freeze.
 import { SynthesizedArcadeAudio } from './audio.js';
 import { resolveCombatStep, triggerEmpNova } from './combat.js';
 import { ARENA_BOUNDS, PLAYER_CONFIG, RISK_SCORING } from './config.js';
@@ -27,6 +29,7 @@ const initialBoard = loadHighScoreBoard();
 const world = {
   mode: 'title',
   score: 0,
+  lastRunScore: 0,
   highScore: initialBoard[0] ? initialBoard[0].score : 0,
   leaderboard: initialBoard,
   placedRank: null,
@@ -62,9 +65,12 @@ const world = {
 
 function seedAttractBackdrop() {
   world.enemies = [
-    createEnemy('spindle', ARENA_BOUNDS.left + 220, ARENA_BOUNDS.top + 150, 1),
-    createEnemy('lancer', ARENA_BOUNDS.right - 240, ARENA_BOUNDS.top + 170, 2),
-    createEnemy('weaver', ARENA_BOUNDS.left + 260, ARENA_BOUNDS.bottom - 150, 2),
+    createEnemy('spindle', ARENA_BOUNDS.left + 125, ARENA_BOUNDS.top + 135, 1),
+    createEnemy('lancer', ARENA_BOUNDS.right - 135, ARENA_BOUNDS.top + 150, 2),
+    createEnemy('weaver', ARENA_BOUNDS.left + 130, ARENA_BOUNDS.bottom - 135, 2),
+    createEnemy('conduit', ARENA_BOUNDS.right - 135, ARENA_BOUNDS.bottom - 140, 3),
+    createEnemy('bulwark', ARENA_BOUNDS.left + 115, ARENA_BOUNDS.centerY, 4),
+    createEnemy('mite', ARENA_BOUNDS.right - 115, ARENA_BOUNDS.centerY, 2),
   ];
 }
 
@@ -108,6 +114,7 @@ export function instantRestartGame() {
 function enterGameOver() {
   world.mode = 'gameover';
   world.pendingGameOver = false;
+  world.lastRunScore = world.score;
   const result = recordHighScoreRun(world.leaderboard, world.score, world.wave);
   world.leaderboard = result.board;
   world.placedRank = result.placedRank;
@@ -138,6 +145,8 @@ function updateProjectiles(dt) {
   for (let i = world.enemyProjectiles.length - 1; i >= 0; i--) {
     const s = world.enemyProjectiles[i];
     s.life -= dt;
+    s.prevX = s.x;
+    s.prevY = s.y;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     if (
@@ -253,6 +262,10 @@ function updateSimulationStep(dt) {
   if (world.mode === 'paused') {
     if (input.consumePause()) {
       world.mode = 'playing';
+    } else if (input.consumeStepFrame()) {
+      const stepDt = 1 / 60;
+      pulseTime += stepDt;
+      updatePlayingSimulation(stepDt);
     } else if (input.consumeRestart()) {
       instantRestartGame();
     }
@@ -287,7 +300,9 @@ let pulseTime = 0;
 function animationLoop(now) {
   const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
   lastTimestamp = now;
-  pulseTime += rawDt;
+  if (world.mode !== 'paused') {
+    pulseTime += rawDt;
+  }
 
   updateSimulationStep(rawDt);
   renderArcadeFrame(ctx, world, effects, input, audio.muted, pulseTime);
@@ -305,12 +320,18 @@ window.__VOLT_COIL_STATE__ = () => ({
   isBossWave: world.isBossWave,
   waveBannerTimer: world.waveBannerTimer,
   bossBeamState: (world.enemies.find((e) => e.isBoss) || {}).beamState || 'none',
+  bossBeamTimer: Number(((world.enemies.find((e) => e.isBoss) || {}).beamTimer || 0).toFixed(3)),
   lives: world.lives,
   credits: world.credits,
   riskMultiplier: world.riskMultiplier,
   novaCharge: world.novaCharge,
   dashReady: world.player.dashCooldown <= 0.01,
   arcCoilCount: world.arcCoils.length,
+  wreckageCount: effects.wreckage.length,
+  shockwaves: effects.shockwaves.map((s) => ({
+    maxRadius: s.maxRadius,
+    progress: Number((1 - s.life / s.maxLife).toFixed(3)),
+  })),
   player: { x: Math.round(world.player.x), y: Math.round(world.player.y) },
   enemies: world.enemies.map((e) => ({
     kind: e.kind,
@@ -318,15 +339,18 @@ window.__VOLT_COIL_STATE__ = () => ({
     x: Math.round(e.x),
     y: Math.round(e.y),
     hp: Math.round(e.hp),
+    maxHp: Math.round(e.maxHp),
   })),
   powerups: world.powerups.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y), kind: p.kind })),
   cores: world.surgeCores.slice(0, 6).map((c) => ({ x: Math.round(c.x), y: Math.round(c.y) })),
-  threats: world.enemyProjectiles.slice(0, 16).map((s) => ({
+  threats: world.enemyProjectiles.slice(0, 32).map((s) => ({
     x: Math.round(s.x),
     y: Math.round(s.y),
     vx: Math.round(s.vx),
     vy: Math.round(s.vy),
+    grazed: Boolean(s.grazed),
   })),
+  totalThreats: world.enemyProjectiles.length,
   lastDeathReason: world.lastDeathReason,
 });
 

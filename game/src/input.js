@@ -1,4 +1,14 @@
+// Same-Frame Keyboard & Mouse Arcade Input Controller: WASD/Arrows 8-way thrust, 1280x800 mouse reticle aim,
+// Left-Click rapid fire, Space/Right-Click Spark Dash, E/Q EMP Nova, R instant restart, and P frame-accurate pause.
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './config.js';
+
+export const INPUT_BINDINGS_SPEC = {
+  move: ['WASD', 'ArrowKeys'],
+  aimAndFire: ['MouseMove', 'MouseLeft'],
+  sparkDash: ['Space', 'MouseRight', 'Shift'],
+  empNova: ['KeyE', 'KeyQ'],
+  pauseAndStep: ['KeyP', 'Period'],
+};
 
 export function createInputController(canvas, onAudioUnlock) {
   const keysDown = new Set();
@@ -115,6 +125,9 @@ export function createInputController(canvas, onAudioUnlock) {
     },
     consumePause() {
       return keysPressed.has('KeyP') || keysPressed.has('Escape');
+    },
+    consumeStepFrame() {
+      return keysPressed.has('Period');
     },
     consumeMute() {
       return keysPressed.has('KeyM');

@@ -1,5 +1,8 @@
+// Offline High-Score Leaderboard Persistence: Top-5 cabinet records in localStorage
+// with 5 seeded rival scores (5,600 to 34,500) and sandbox-safe fallback when storage is restricted.
 import { DEFAULT_HIGH_SCORES } from './config.js';
 
+export const LEADERBOARD_CAPACITY = 5;
 const STORAGE_KEY = 'volt_coil_arcade_leaderboard_v1';
 
 export function loadHighScoreBoard() {

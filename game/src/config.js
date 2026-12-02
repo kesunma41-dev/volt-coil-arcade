@@ -1,3 +1,5 @@
+// Core Cabinet Balance & Geometry Constants: 1280x800 16:10 canvas, octagonal capacitor bounds,
+// 375px/s direct thrust, 840px/s Ion Bolts, x1.0-x16.0 Graze risk curve, and 3 power-up classes.
 export const SCREEN_WIDTH = 1280;
 export const SCREEN_HEIGHT = 800;
 
